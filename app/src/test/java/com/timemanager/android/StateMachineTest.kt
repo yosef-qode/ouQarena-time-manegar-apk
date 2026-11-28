@@ -96,12 +96,12 @@ class StateMachineTest {
             storedState = RuleState.ENFORCED, storedDay = "2026-01-10", todayDay = "2026-01-11"
         ))
         // New day -> should NOT be ENFORCED anymore (we reset to NORMAL then re-evaluate; todayUsed is 0 on new day in real tracker,
-        // but here we pass 60 artificially — this test documents the rollover reset behaviour)
+        // but here we pass 60 artificially â this test documents the rollover reset behaviour)
         // The state machine resets stored state; remaining logic re-evaluates with today's counters.
         // If tracker correctly returns 0 for new day, result would be NORMAL; we test reset does not keep ENFORCED stale.
-        // With 60 still, it will re-enforce — but the key is storedState is cleared to NORMAL first.
+        // With 60 still, it will re-enforce â but the key is storedState is cleared to NORMAL first.
         // So with 0 used it would be NORMAL.
-        val dNew = StateMachine.tick(TickInput(rule = r, todayUsedSeconds = 0, sessionUsedSeconds = 0, targetActiveNow = false, storedState = RuleState.ENFORCED, storedDay = "2026-01-10", todayDay = "2026-01-11"))
+        val dNew = StateMachine.tick(TickInput(rule = rule(daily = 3600), todayUsedSeconds = 0, sessionUsedSeconds = 0, targetActiveNow = false, storedState = RuleState.ENFORCED, storedDay = "2026-01-10", todayDay = "2026-01-11"))
         assertEquals(RuleState.NORMAL, dNew.newState)
     }
 
