@@ -1,7 +1,9 @@
 package com.timemanager.android.data.entity
 
 import androidx.room.*
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "rules", indices = [Index("type"), Index("enabled")])
 data class RuleEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -37,6 +39,7 @@ data class UsageSessionEntity(
     val createdFromRecovery: Int = 0
 )
 
+@Serializable
 @Entity(tableName = "daily_usage", primaryKeys = ["ruleId", "day"])
 data class DailyUsageEntity(
     val ruleId: Long,
@@ -65,6 +68,7 @@ data class BrowserEventEntity(
     val processed: Int = 0
 )
 
+@Serializable
 @Entity(tableName = "settings")
 data class SettingEntity(
     @PrimaryKey val key: String,
