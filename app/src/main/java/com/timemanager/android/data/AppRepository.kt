@@ -99,7 +99,7 @@ class AppRepository(private val context: Context) {
         kotlinx.coroutines.runBlocking {
             out = context.dataStore.data.map { p -> p[Keys.pauseUntil] }.let {
                 var r: String? = null
-                kotlinx.coroutines.flow.firstOrNull(it)?.let { r = it }
+                r = it.firstOrNull()
                 r
             }
         }
