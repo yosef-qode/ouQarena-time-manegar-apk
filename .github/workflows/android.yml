@@ -45,12 +45,12 @@ jobs:
       # so `sdkmanager tools` fails with "Failed to find package 'tools'".
       # That was the default of setup-android@v3 ('tools platform-tools').
       # v4 drops 'tools' from the defaults; we also pin exactly what this
-      # project needs (compileSdk/targetSdk 34 — see app/build.gradle.kts).
+      # project needs (compileSdk 35 — see app/build.gradle.kts).
       # The action accepts the SDK licenses, so no manual sdkmanager step.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: 'false'
 
       - name: Gradle wrapper validation
