@@ -8,6 +8,7 @@ import com.timemanager.android.data.entity.*
 import com.timemanager.android.domain.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.serialization.json.Json
 import java.time.Instant
 
@@ -166,6 +167,3 @@ class AppRepository(private val context: Context) {
         createdAt = Instant.now().toString(), updatedAt = Instant.now().toString()
     )
 }
-
-// simple helpers for Flow firstOrNull
-import kotlinx.coroutines.flow.firstOrNull
