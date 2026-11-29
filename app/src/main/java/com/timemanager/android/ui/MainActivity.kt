@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
                     composable("permissions") { PermissionsScreen(onBack = { nav.popBackStack() }) }
                     composable("pdf") { PdfLibraryScreen(repo, onBack = { nav.popBackStack() }) }
                     composable("schedules") {
-                        SchedulesScreen(vm, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("editor/$id") })
+                        SchedulesScreen(vm, repo, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("editor/$id") })
                     }
                     composable("stats") { StatsScreen(repo, onBack = { nav.popBackStack() }) }
                 }
