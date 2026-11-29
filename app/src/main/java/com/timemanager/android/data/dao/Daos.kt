@@ -11,6 +11,8 @@ interface RuleDao {
     @Insert suspend fun insert(rule: RuleEntity): Long
     @Update suspend fun update(rule: RuleEntity)
     @Query("DELETE FROM rules WHERE id=:id") suspend fun deleteById(id: Long)
+    @Query("DELETE FROM rules") suspend fun deleteAll()
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(rules: List<RuleEntity>)
     @Query("SELECT * FROM rules WHERE packageName=:pkg OR executable=:pkg LIMIT 1") suspend fun findByPackage(pkg: String): RuleEntity?
 }
 
@@ -35,6 +37,7 @@ interface DailyDao {
     @Query("SELECT * FROM daily_usage WHERE ruleId=:ruleId ORDER BY day DESC LIMIT 30") suspend fun history(ruleId: Long): List<DailyUsageEntity>
     @Query("DELETE FROM daily_usage WHERE ruleId=:ruleId") suspend fun deleteForRule(ruleId: Long)
     @Query("SELECT * FROM daily_usage ORDER BY day DESC LIMIT 100") suspend fun allHistory(): List<DailyUsageEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(rows: List<DailyUsageEntity>)
 }
 
 @Dao
