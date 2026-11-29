@@ -33,6 +33,9 @@ fun RuleEditorScreen(repo: AppRepository, ruleId: Long?, onDone: () -> Unit) {
     var selectedDays by remember { mutableStateOf<Set<DayOfWeek>>(emptySet()) }
     var startTime by remember { mutableStateOf("08:00") }
     var endTime by remember { mutableStateOf("22:00") }
+    // An imported schedule can hold several windows a day; the two fields edit
+    // the first one, and these keep the rest instead of dropping them on save.
+    var extraWindows by remember { mutableStateOf<List<Pair<LocalTime, LocalTime>>>(emptyList()) }
 
     // Load existing
     LaunchedEffect(ruleId) {
@@ -49,6 +52,7 @@ fun RuleEditorScreen(repo: AppRepository, ruleId: Long?, onDone: () -> Unit) {
                     if (s.windows.isNotEmpty()) {
                         startTime = "%02d:%02d".format(s.windows[0].first.hour, s.windows[0].first.minute)
                         endTime = "%02d:%02d".format(s.windows[0].second.hour, s.windows[0].second.minute)
+                        extraWindows = s.windows.drop(1)
                     }
                 }
             }
@@ -108,6 +112,21 @@ fun RuleEditorScreen(repo: AppRepository, ruleId: Long?, onDone: () -> Unit) {
                     OutlinedTextField(endTime, { endTime = it }, label = { Text("End HH:MM (may cross midnight)") }, modifier = Modifier.weight(1f))
                 }
                 Text("Example overnight: 22:00–02:00 covers 22:00–23:59 today + 00:00–02:00 tomorrow.", style = MaterialTheme.typography.bodySmall)
+                if (extraWindows.isNotEmpty()) {
+                    Text("More windows in this schedule (tap to remove):", style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        extraWindows.forEach { window ->
+                            TextButton(onClick = { extraWindows = extraWindows - window }) {
+                                Text(
+                                    "%02d:%02d–%02d:%02d  ✕".format(
+                                        window.first.hour, window.first.minute,
+                                        window.second.hour, window.second.minute
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             // One-time schedule concept (date-bounded) — stored as daily limit reset + enabled toggle helper
@@ -127,7 +146,10 @@ fun RuleEditorScreen(repo: AppRepository, ruleId: Long?, onDone: () -> Unit) {
                         if (dailySec == null && sessionSec == null) { error = "At least one limit required."; return@launch }
                         val sched = if (scheduleEnabled) {
                             val s = LocalTime.parse(startTime); val e = LocalTime.parse(endTime)
-                            Schedule(days = if (selectedDays.isEmpty()) null else selectedDays, windows = listOf(s to e))
+                            Schedule(
+                                days = if (selectedDays.isEmpty()) null else selectedDays,
+                                windows = listOf(s to e) + extraWindows
+                            )
                         } else null
                         val pkg = packageName.ifBlank { null }
                         val dom = domain.ifBlank { null }?.let { RuleMatcher.normalizeDomain(it) }
