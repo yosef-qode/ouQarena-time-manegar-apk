@@ -10,6 +10,7 @@ Legend: ✅ Preserved  🔄 Adapted  ⚠️ Limited  ➕ New on Android  ❌ Not
 | One-time schedules | Not in source (single model) | ➕ UI helper: date-bounded Enabled toggle + single-window schedule | 🔄 Adapted | Behaviour covered by daily limits + manual enable; Android adds convenience UX. |
 | Schedule-specific allowed apps | ✅ Per-rule schedule | ✅ Per-rule schedule | ✅ Preserved | “Study Session” grouping UX is additive only. |
 | Overlapping schedules | ✅ `isActive()` checks both today & yesterday for midnight spans | ✅ Same | ✅ Preserved | Tested. |
+| Import a ready-made schedule (JSON/CSV) | ✅ Dashboard *Import schedule…* + rule editor *Import from file…* | ✅ Schedules ▸ *Import schedule* | ✅ Preserved | Same file format (`rule,day,start,end` or `{"rules": {...}}`); names match by rule name, package/domain or target; validated before writing. |
 | Timezone/DST handling | ✅ `local_day`/`localMidnightsBetween` via `astimezone()` | ✅ `ZoneId.systemDefault()` + `TIMEZONE_CHANGED` receiver | ✅ Preserved | Recompute after `ACTION_TIMEZONE_CHANGED`. |
 | Device restart | ✅ Crash recovery (seal `completed=0`) | ✅ `BOOT_COMPLETED` + WorkManager reschedule | 🔄 Adapted | No Task Scheduler per-minute; 15-min WorkManager + AlarmManager. |
 
@@ -57,7 +58,7 @@ Legend: ✅ Preserved  🔄 Adapted  ⚠️ Limited  ➕ New on Android  ❌ Not
 |---------|---------|---------|--------|-------|
 | Local persistence (rules, history) | ✅ SQLite WAL | ✅ Room WAL v3 | ✅ Preserved | Additive migrations; auto-backup. |
 | Safe DB migrations | ✅ `schema_version` 3 | ✅ Room autoMigration 1→3 | ✅ Preserved | |
-| Backup/restore | ✅ `backups/` copy | ✅ SAF export/import + private auto-backup | 🔄 Adapted | JSON validated via `Rule.validate()` on restore. |
+| Backup/restore | ✅ `backups/` copy | ✅ SAF export/import + private auto-backup | ✅ Preserved | Import restores the backup's rules and daily usage; every rule is validated before the database is touched. |
 | Accidental data loss on upgrade | ✅ WAL + backups | ✅ Room + DataStore atomic writes | ✅ Preserved | |
 | Cloud backend | ✅ Never (local-first) | ✅ Never | ✅ Preserved | |
 | Process death/reboot recovery | ✅ Seal `completed=0` + `UsageFloor` | ✅ Seal + `BOOT_COMPLETED` reschedule | ✅ Preserved | Tested via instrumentation. |
@@ -73,6 +74,7 @@ Legend: ✅ Preserved  🔄 Adapted  ⚠️ Limited  ➕ New on Android  ❌ Not
 |-------------|---------|
 | Dashboard + study state | ✅ Compose Dashboard with live bars, state chips, security banner |
 | Weekly + one-time schedules | ✅ `SchedulesScreen` + `RuleEditorScreen` schedule editor |
+| Ready-made schedule import | ✅ `SchedulesScreen` ▸ Import schedule (JSON/CSV, SAF) |
 | Allowed apps / website rules | ✅ Rule editor with package/domain fields, presets |
 | Study Mode controls + enforcement status | ✅ Dashboard StudyState + Permissions screen |
 | PDF library + reader | ✅ `PdfLibraryScreen` |
