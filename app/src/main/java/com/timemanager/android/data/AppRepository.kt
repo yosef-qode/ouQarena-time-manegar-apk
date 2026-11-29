@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
+import androidx.room.withTransaction
 import com.timemanager.android.data.entity.*
 import com.timemanager.android.domain.*
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import java.time.Instant
 
 val Context.dataStore by preferencesDataStore(name = "settings")
@@ -144,6 +146,64 @@ class AppRepository(private val context: Context) {
                 )
             )
         )
+    }
+
+    // ---- Schedule import + backup restore ----
+
+    /**
+     * Apply a schedule file (JSON or CSV) to the rules it names.
+     * Returns how many rules changed and which names had no matching rule.
+     */
+    suspend fun applyScheduleImport(text: String, fileName: String): ScheduleImportPlan {
+        val parsed = ScheduleImport.parse(text, fileName)
+        val plan = ScheduleImport.plan(listRules(), parsed)
+        if (plan.count > 0) {
+            db.withTransaction {
+                for ((rule, schedule) in plan.updates) {
+                    db.ruleDao().update(rule.copy(schedule = schedule).toEntity())
+                }
+            }
+        }
+        return plan
+    }
+
+    /**
+     * Restore the rules (and daily usage) from an exported backup file.
+     *
+     * The old "Import" button only checked that the file contained a `rules`
+     * key and then said a full restore needed a DB replace — so a backup could
+     * not actually be loaded. Every rule is validated before anything is
+     * written, so a broken file leaves the database untouched.
+     */
+    suspend fun restoreBackupJson(text: String): RestoreOutcome {
+        val root = try {
+            Json.parseToJsonElement(text).jsonObject
+        } catch (e: Exception) {
+            throw IllegalArgumentException("Not a JSON backup: ${e.message}")
+        }
+        val rulesElement = root["rules"]
+            ?: throw IllegalArgumentException("The file has no \"rules\" section.")
+        val entities = try {
+            Json.decodeFromString<List<RuleEntity>>(rulesElement.toString())
+        } catch (e: Exception) {
+            throw IllegalArgumentException("The rules in this backup cannot be read: ${e.message}")
+        }
+        if (entities.isEmpty()) throw IllegalArgumentException("The backup has no rules.")
+        entities.forEach { it.toDomain() }  // validate everything first
+        val daily = root["dailyUsage"]?.let { element ->
+            try {
+                Json.decodeFromString<List<DailyUsageEntity>>(element.toString())
+            } catch (_: Exception) {
+                emptyList()
+            }
+        } ?: emptyList()
+
+        db.withTransaction {
+            db.ruleDao().deleteAll()
+            db.ruleDao().insertAll(entities)
+            if (daily.isNotEmpty()) db.dailyDao().insertAll(daily)
+        }
+        return RestoreOutcome(rules = entities.size, dailyRows = daily.size)
     }
 
     // mapping helpers
