@@ -5,13 +5,40 @@ Native Android port of the desktop Time Manager (Python + PySide6) → Kotlin + 
 ## What it does (parity with desktop)
 
 - Create **app / game / website** rules with daily + session limits, warnings, actions (`BLOCK`/`CLOSE`/`WAIT_FOR_SESSION_END`/`WARN_ONLY`) and modes (`NORMAL`/`STRICT`).
-- **Schedules:** days (weekdays/weekends/custom) + time windows, including overnight `22:00–02:00`, timezone/DST aware, reboot-resilient.
+- **Schedules:** days (weekdays/weekends/custom) + time windows, including overnight `22:00–02:00`, timezone/DST aware, reboot-resilient. Several windows a day are supported.
+- **Ready-made schedules:** import a weekly timetable from a JSON or CSV file (Schedules ▸ *Import schedule*) instead of retyping it per rule — same file format as the desktop app.
 - **Study Mode:** `Active Studying` / `Passive Reading` / `Away` / `Not Studying` mapped onto the desktop enforcement state machine + idle detection.
 - **Enforcement:** best-effort overlay + home navigation under normal permissions; optional Device-Owner hard suspend. Every enforcement logs `EXECUTED|SKIPPED|DEFERRED` with detail.
 - **Tracking:** monotonic durations + local-day attribution with midnight splits; suspend/persist exactly as desktop tracker.
 - **PDF Library:** internal reader via `PdfRenderer`, SAF import, no external app needed.
 - **i18n:** English + العربية (RTL), instant switch, `supportsRtl`.
-- Storage: Room DB v3 (mirrors desktop `schema.sql`), DataStore settings, encrypted floor file, validated backups via SAF.
+- Storage: Room DB v3 (mirrors desktop `schema.sql`), DataStore settings, encrypted floor file, validated backups via SAF. *Import* actually restores the backup's rules and daily usage (each rule is validated before anything is written).
+
+## Ready-made schedules (import)
+
+Schedules ▸ **Import schedule** reads a JSON or CSV timetable and applies it to
+the rules it names.
+
+```csv
+rule,day,start,end
+Instagram,MON,08:00,12:00
+Instagram,MON,16:00,18:00
+YouTube,WED,18:00,22:00
+```
+
+```json
+{"version": 1,
+ "rules": {"Instagram": {"days": ["MON", "WED"], "windows": [["08:00", "12:00"]]},
+           "YouTube":   {"days": "EVERYDAY", "windows": []}}}
+```
+
+- Days: `MON`..`SUN`, `WEEKDAYS`, `WEEKENDS`, `EVERYDAY`, a comma list, or the
+  Arabic day names. Times are 24h `HH:MM`; both empty means the whole day, and
+  a window may cross midnight.
+- `rule` may be `*` for every rule. Names match the rule name, then its
+  package, domain or target; names that match nothing are listed and skipped.
+- The whole file is parsed and validated before anything is written, so a typo
+  names the row instead of half-applying a timetable.
 
 See `docs/ANDROID_AUDIT_AND_MIGRATION_PLAN.md` (Phase A audit) and `FEATURE_PARITY.md` (repo root).
 
