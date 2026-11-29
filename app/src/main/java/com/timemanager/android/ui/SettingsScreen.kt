@@ -79,6 +79,8 @@ private fun BackupRestoreSection(repo: AppRepository) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("") }
+    var pendingText by remember { mutableStateOf<String?>(null) }
+
     val launcherExport = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -96,16 +98,48 @@ private fun BackupRestoreSection(repo: AppRepository) {
         if (uri != null) scope.launch {
             try {
                 val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.readText() ?: ""
-                // Validate JSON contains rules
-                if (!text.contains("\"rules\"")) throw IllegalArgumentException("Invalid backup file")
-                status = "Import: validation passed (full restore requires DB replace — see docs)"
+                if (text.isBlank()) throw IllegalArgumentException("The file is empty")
+                pendingText = text
+                status = "File read. Confirm to replace your rules with it."
             } catch (e: Exception) { status = "Import failed: ${e.message}" }
         }
     }
+
+    pendingText?.let { text ->
+        AlertDialog(
+            onDismissRequest = { pendingText = null },
+            title = { Text("Restore this backup?") },
+            text = {
+                Text(
+                    "This replaces the rules in this app with the ones in the file and " +
+                        "restores its daily usage. Appearance and language are left as they are."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingText = null
+                    scope.launch {
+                        try {
+                            val outcome = repo.restoreBackupJson(text)
+                            status = "Restored ${outcome.rules} rule(s) and " +
+                                "${outcome.dailyRows} usage row(s) ✓"
+                        } catch (e: Exception) {
+                            status = "Restore failed: ${e.message}"
+                        }
+                    }
+                }) { Text("Restore") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingText = null }) { Text("Cancel") }
+            }
+        )
+    }
+
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { launcherExport.launch("timemanager-backup-${java.time.LocalDate.now()}.json") }) { Text("Export (SAF)") }
         OutlinedButton(onClick = { launcherImport.launch(arrayOf("application/json")) }) { Text("Import (SAF)") }
     }
     if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall)
+    Text("Import replaces the rules with the backup's; every rule is validated before anything is written, so a broken file changes nothing.", style = MaterialTheme.typography.bodySmall)
     Text("Auto-backups are kept in app-private storage (last 7). Uninstall never deletes your DB unless you clear storage.", style = MaterialTheme.typography.bodySmall)
 }
