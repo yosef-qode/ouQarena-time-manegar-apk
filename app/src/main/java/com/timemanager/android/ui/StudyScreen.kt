@@ -25,6 +25,7 @@ import com.timemanager.android.data.StudyDay
 import com.timemanager.android.data.StudyHistoryRow
 import com.timemanager.android.data.StudyImportOutcome
 import com.timemanager.android.data.StudyRow
+import com.timemanager.android.data.clearStudyPlan
 import com.timemanager.android.data.importStudyPlan
 import com.timemanager.android.data.setSubjectBook
 import com.timemanager.android.data.skipStudySession

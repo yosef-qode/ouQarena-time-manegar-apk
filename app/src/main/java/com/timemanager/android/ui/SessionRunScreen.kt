@@ -110,6 +110,7 @@ fun SessionRunScreen(
             }
             return@Scaffold
         }
+        val active = current
 
         Column(
             Modifier
@@ -187,11 +188,11 @@ fun SessionRunScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (paused) {
                     Button(onClick = {
-                        scope.launch { current.let { repo.resumeStudyRun(it) }; reload() }
+                        scope.launch { repo.resumeStudyRun(active); reload() }
                     }) { Text(t(arabic, "Resume", "كمّل")) }
                 } else {
                     OutlinedButton(onClick = {
-                        scope.launch { current.let { repo.pauseStudyRun(it) }; reload() }
+                        scope.launch { repo.pauseStudyRun(active); reload() }
                     }) { Text(t(arabic, "Pause", "إيقاف مؤقت")) }
                 }
                 Button(
@@ -264,7 +265,9 @@ fun SessionRunScreen(
                     val chosen = outcome
                     finishOutcome = null
                     scope.launch {
-                        repo.finishStudyRun(current, chosen, note.trim().ifEmpty { null })
+                        run?.let { target ->
+                            repo.finishStudyRun(target, chosen, note.trim().ifEmpty { null })
+                        }
                         onBack()
                     }
                 }) { Text(t(arabic, "Save", "حفظ")) }

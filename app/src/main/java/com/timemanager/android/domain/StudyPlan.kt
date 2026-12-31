@@ -225,8 +225,8 @@ object StudyPlan {
             )
         }
 
-        val endDate = entry.string("end_date")?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            runCatching { LocalDate.parse(it) }.getOrNull() ?: throw Refused(
+        val endDate: String? = entry.string("end_date")?.trim()?.takeIf { it.isNotEmpty() }?.let { raw ->
+            runCatching { LocalDate.parse(raw) }.getOrNull()?.toString() ?: throw Refused(
                 "End date must be YYYY-MM-DD.",
                 "تاريخ النهاية لازم يكون YYYY-MM-DD."
             )
