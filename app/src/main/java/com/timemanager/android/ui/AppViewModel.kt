@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.timemanager.android.data.AppRepository
+import com.timemanager.android.data.studyDay
 import com.timemanager.android.domain.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -26,7 +27,9 @@ data class DashboardUiState(
     val studyState: StudyState = StudyState.NOT_STUDYING,
     val isPaused: Boolean = false,
     val pauseRemaining: String = "",
-    val loading: Boolean = true
+    val loading: Boolean = true,
+    /** Today's imported sittings, so the dashboard can say what is planned. */
+    val studyToday: com.timemanager.android.data.StudyDay? = null
 )
 
 class AppViewModel(private val repo: AppRepository) : ViewModel() {
@@ -59,8 +62,14 @@ class AppViewModel(private val repo: AppRepository) : ViewModel() {
             // Pause state
             val pauseUntil = try { repo.getPauseUntil() } catch (_: Exception) { null }
             val paused = pauseUntil != null && try { java.time.Instant.parse(pauseUntil).isAfter(java.time.Instant.now()) } catch (_: Exception) { false }
+            val todayStudy = try {
+                repo.studyDay(java.time.LocalDate.now())
+            } catch (_: Exception) {
+                null
+            }
             _dashboard.value = DashboardUiState(
                 rules = uiRules,
+                studyToday = todayStudy,
                 isPaused = paused,
                 pauseRemaining = if (paused) pauseUntil ?: "" else "",
                 studyState = if (paused) StudyState.NOT_STUDYING else deriveStudyState(uiRules),

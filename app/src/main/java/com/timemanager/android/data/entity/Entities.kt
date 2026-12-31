@@ -114,5 +114,7 @@ data class PdfDocumentEntity(
     val uri: String, // SAF persisted URI string
     val sizeBytes: Long = 0,
     val importedAt: String,
-    val lastOpenedAt: String? = null
+    val lastOpenedAt: String? = null,
+    /** The page he last reached, so the next sitting opens there. */
+    val lastPage: Int? = null
 )

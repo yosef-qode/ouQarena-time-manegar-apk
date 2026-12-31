@@ -33,6 +33,33 @@ class MainActivity : ComponentActivity() {
                         SchedulesScreen(vm, repo, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("editor/$id") })
                     }
                     composable("stats") { StatsScreen(repo, onBack = { nav.popBackStack() }) }
+                    composable("study") {
+                        StudyScreen(
+                            repo = repo,
+                            onBack = { nav.popBackStack() },
+                            onOpenRun = { runId -> nav.navigate("run/$runId") },
+                            onOpenBook = { pdfId, page -> nav.navigate("reader/$pdfId/$page") }
+                        )
+                    }
+                    composable("run/{id}") { entry ->
+                        val runId = entry.arguments?.getString("id")?.toLongOrNull() ?: -1L
+                        SessionRunScreen(
+                            repo = repo,
+                            runId = runId,
+                            onBack = { nav.popBackStack() },
+                            onOpenBook = { pdfId, page -> nav.navigate("reader/$pdfId/$page") }
+                        )
+                    }
+                    composable("reader/{pdfId}/{page}") { entry ->
+                        val pdfId = entry.arguments?.getString("pdfId")?.toLongOrNull() ?: -1L
+                        val page = entry.arguments?.getString("page")?.toIntOrNull() ?: 1
+                        PdfReaderScreen(
+                            repo = repo,
+                            pdfId = pdfId,
+                            initialPage = page,
+                            onClose = { nav.popBackStack() }
+                        )
+                    }
                 }
             }
         }

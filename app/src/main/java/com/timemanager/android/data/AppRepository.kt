@@ -21,7 +21,11 @@ val Context.dataStore by preferencesDataStore(name = "settings")
 
 class AppRepository(private val context: Context) {
     val db: TimeManagerDatabase = Room.databaseBuilder(context, TimeManagerDatabase::class.java, "timemanager.db")
-        .addMigrations(TimeManagerDatabase.MIGRATION_1_2, TimeManagerDatabase.MIGRATION_2_3)
+        .addMigrations(
+            TimeManagerDatabase.MIGRATION_1_2,
+            TimeManagerDatabase.MIGRATION_2_3,
+            TimeManagerDatabase.MIGRATION_3_4
+        )
         .fallbackToDestructiveMigrationOnDowngrade()
         .build()
 

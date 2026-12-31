@@ -14,21 +14,34 @@ android {
         applicationId = "com.timemanager.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
 
+    /**
+     * The same key signs every build, so a new APK installs over the previous
+     * one instead of asking him to uninstall and lose his rules. See BUILD.md.
+     */
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("signing/timemanager-release.jks")
+            storePassword = "timemanager2026"
+            keyAlias = "timemanager"
+            keyPassword = "timemanager2026"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
             isDebuggable = true
-            applicationIdSuffix = ".debug"
         }
     }
 

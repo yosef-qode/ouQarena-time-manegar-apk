@@ -10,6 +10,9 @@ local.properties
 keystore.properties
 *.keystore
 *.jks
+# The one exception: the release key CI signs with, so a new build installs
+# over the previous one. See BUILD.md.
+!signing/timemanager-release.jks
 
 # IDE
 .idea/

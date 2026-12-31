@@ -42,6 +42,33 @@ YouTube,WED,18:00,22:00
 
 See `docs/ANDROID_AUDIT_AND_MIGRATION_PLAN.md` (Phase A audit) and `FEATURE_PARITY.md` (repo root).
 
+## Study plan (the exam period)
+
+The desktop app imports a dated study plan (`instinct-study-plan/1`). The same
+file imports here, unchanged:
+
+**Study ▸ import** reads the plan, refuses the whole file if one entry is
+unreadable (naming the entry), and adds the sittings it carries. Importing the
+same file again adds nothing: every entry is keyed by a digest of its own
+fields.
+
+- **Today's sittings** are listed in time order, with what is due now, what was
+  missed and what is done.
+- **Start** opens the sitting: a countdown for its planned length, a pause, and
+  an "open the book" button. The clock is read from the stored start of the
+  current segment, so closing the app, sleeping the phone or a killed process
+  does not lose or invent time.
+- **The book** is the subject's PDF from the library. Pick it once per subject;
+  the plan's own file name is linked automatically when a PDF of that name is
+  already in the library. The reader opens at the page he last reached, else at
+  the page the sitting's name carries ("صفحة 29 لصفحة 56").
+- **What was done** is recorded per sitting: planned and studied seconds, the
+  outcome (done, partly, skipped) and an optional note, listed under "Recent
+  sittings".
+
+Not in this build yet: closing disallowed apps during a sitting, the browser
+allow-list, break screens, Pomodoro and the post-session questions.
+
 ## Requirements
 
 - Android Studio Hedgehog+ / Gradle 8.10.2 / JDK 17

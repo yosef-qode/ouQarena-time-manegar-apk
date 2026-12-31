@@ -48,3 +48,17 @@ Then `./gradlew assembleRelease`. CI builds only debug (see `.github/workflows/a
 - **`PACKAGE_USAGE_STATS` not granted**: the app shows a banner; enforcement never silently weakens.
 - **Gradle sync fails offline**: first sync requires network (Compose BOM, Room, etc.).
 - **Tmpfs full in CI sandbox**: SDK needs ~800 MB; ensure `/tmp` or `ANDROID_SDK_ROOT` has space.
+
+
+## Signing
+
+`signing/timemanager-release.jks` signs every release build, and the workflow
+publishes the signed APK to the `android-latest` release. Keeping one key is
+what lets a new APK install over the previous one and keep the rules and
+settings on the phone; a key generated per build would force an uninstall
+every time.
+
+The store and key password are in `app/build.gradle.kts`. The key is in the
+repository on purpose so CI can use it without a secret; treat it as a build
+key for this app only, never for anything else, and move the repository to a
+private one if that trade stops being worth it.

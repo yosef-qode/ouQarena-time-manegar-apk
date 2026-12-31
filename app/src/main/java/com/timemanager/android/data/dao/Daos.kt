@@ -88,5 +88,6 @@ interface PdfDao {
     @Query("SELECT * FROM pdf_documents WHERE id=:id") suspend fun getById(id: Long): PdfDocumentEntity?
     @Insert suspend fun insert(e: PdfDocumentEntity): Long
     @Query("UPDATE pdf_documents SET lastOpenedAt=:at WHERE id=:id") suspend fun touch(id: Long, at: String)
+    @Query("UPDATE pdf_documents SET lastPage=:page WHERE id=:id") suspend fun updatePage(id: Long, page: Int)
     @Query("DELETE FROM pdf_documents WHERE id=:id") suspend fun deleteById(id: Long)
 }

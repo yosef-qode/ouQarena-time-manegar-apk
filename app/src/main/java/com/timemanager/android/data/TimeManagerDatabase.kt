@@ -16,9 +16,10 @@ import com.timemanager.android.data.entity.*
         RuleEntity::class, UsageSessionEntity::class, DailyUsageEntity::class,
         EnforcementStateEntity::class, BrowserEventEntity::class, SettingEntity::class,
         ClockLogEntity::class, EnforcementLogEntity::class, AgentAuditEntity::class,
-        PdfDocumentEntity::class
+        PdfDocumentEntity::class, StudySessionEntity::class, SubjectBookEntity::class,
+        StudyRunEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -33,6 +34,7 @@ abstract class TimeManagerDatabase : RoomDatabase() {
     abstract fun enforcementLogDao(): EnforcementLogDao
     abstract fun agentAuditDao(): AgentAuditDao
     abstract fun pdfDao(): PdfDao
+    abstract fun studyDao(): StudyDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -78,6 +80,65 @@ abstract class TimeManagerDatabase : RoomDatabase() {
                         lastOpenedAt TEXT
                     )
                 """.trimIndent())
+            }
+        }
+
+        /**
+         * v4: the dated study plan (sittings, the book each subject points at,
+         * and one run per sitting he actually started).
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `study_sessions` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `planKey` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `subject` TEXT NOT NULL,
+                        `pdfPath` TEXT NOT NULL,
+                        `date` TEXT NOT NULL,
+                        `startTime` TEXT NOT NULL,
+                        `durationSeconds` INTEGER NOT NULL,
+                        `recurrence` TEXT NOT NULL,
+                        `weekdays` TEXT NOT NULL,
+                        `endDate` TEXT,
+                        `allowedApps` TEXT NOT NULL,
+                        `allowedDomains` TEXT NOT NULL,
+                        `enabled` INTEGER NOT NULL,
+                        `sourceFile` TEXT,
+                        `importedAt` TEXT NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("ALTER TABLE `pdf_documents` ADD COLUMN `lastPage` INTEGER")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_study_sessions_planKey` ON `study_sessions` (`planKey`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_sessions_date` ON `study_sessions` (`date`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_sessions_subject` ON `study_sessions` (`subject`)")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `subject_books` (
+                        `subject` TEXT NOT NULL,
+                        `pdfId` INTEGER,
+                        `updatedAt` TEXT NOT NULL,
+                        PRIMARY KEY(`subject`)
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `study_runs` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `sessionId` INTEGER NOT NULL,
+                        `day` TEXT NOT NULL,
+                        `startedAt` INTEGER NOT NULL,
+                        `endedAt` INTEGER,
+                        `plannedSeconds` INTEGER NOT NULL,
+                        `accumulatedSeconds` INTEGER NOT NULL,
+                        `segmentStartedAt` INTEGER,
+                        `outcome` TEXT NOT NULL,
+                        `note` TEXT,
+                        `updatedAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_runs_sessionId` ON `study_runs` (`sessionId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_runs_day` ON `study_runs` (`day`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_runs_outcome` ON `study_runs` (`outcome`)")
             }
         }
     }

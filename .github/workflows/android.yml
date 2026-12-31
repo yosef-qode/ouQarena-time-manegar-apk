@@ -3,30 +3,12 @@ name: Android CI
 on:
   push:
     branches: [ main ]
-    paths:
-      - 'app/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/**'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - '.github/workflows/android.yml'
   pull_request:
     branches: [ main ]
-    paths:
-      - 'app/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/**'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -43,10 +25,8 @@ jobs:
 
       # Do NOT request the legacy 'tools' package: Google no longer serves it,
       # so `sdkmanager tools` fails with "Failed to find package 'tools'".
-      # That was the default of setup-android@v3 ('tools platform-tools').
-      # v4 drops 'tools' from the defaults; we also pin exactly what this
-      # project needs (compileSdk 35 — see app/build.gradle.kts).
-      # The action accepts the SDK licenses, so no manual sdkmanager step.
+      # v4 drops 'tools' from the defaults; we pin exactly what this project
+      # needs (compileSdk 35).
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -59,18 +39,18 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      # Project lives at the repository root (there is no android/ folder).
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
-
+      # The project lives at the repository root (there is no android/ folder).
       - name: Run JVM unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build the signed APK
+        run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: app-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -82,3 +62,20 @@ jobs:
           path: app/build/test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+      # One stable download link he can open on the phone. The release is
+      # replaced on every green build, so the link never changes.
+      - name: Publish the APK to the latest release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Time Manager for Android — latest build
+          body: |
+            Built from ${{ github.sha }}.
+
+            Install over the previous version; the same key signs every build,
+            so rules and settings are kept.
+          files: app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
+          make_latest: false

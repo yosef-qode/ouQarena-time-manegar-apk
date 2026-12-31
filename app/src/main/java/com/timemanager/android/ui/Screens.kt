@@ -32,6 +32,7 @@ fun DashboardScreen(vm: AppViewModel, onEdit: (Long) -> Unit, onAdd: () -> Unit,
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { StatusBanner(state) }
+            item { StudyTodayCard(state.studyToday, onOpen = { onNav("study") }) }
             item { PermissionsBanner(onNav) }
             if (state.rules.isEmpty() && !state.loading) {
                 item {
@@ -70,6 +71,44 @@ private fun StatusBanner(s: DashboardUiState) {
             }
             if (s.isPaused) {
                 // resume button via vm would need callback; simplified
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudyTodayCard(day: com.timemanager.android.data.StudyDay?, onOpen: () -> Unit) {
+    val rows = day?.rows.orEmpty()
+    val next = rows.firstOrNull {
+        it.status == com.timemanager.android.domain.SessionStatus.DUE ||
+            it.status == com.timemanager.android.domain.SessionStatus.UPCOMING
+    }
+    Card {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                if (rows.isEmpty()) "Study plan" else "Today's study",
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                when {
+                    rows.isEmpty() -> "Nothing imported yet. The plan file the desktop app uses imports here too."
+                    next != null -> "Next: ${next.session.subject} at ${next.session.startTime} · ${next.session.name}"
+                    else -> "Studied ${com.timemanager.android.domain.StudyClock.formatLength(day?.studiedSeconds ?: 0)} of " +
+                        com.timemanager.android.domain.StudyClock.formatLength(day?.plannedSeconds ?: 0)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (rows.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "${day?.finishedCount ?: 0} of ${rows.size} sittings done",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(onClick = onOpen) {
+                Text(if (rows.isEmpty()) "Open the study screen" else "Open today's sittings")
             }
         }
     }

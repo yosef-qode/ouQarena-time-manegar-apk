@@ -1,10 +1,7 @@
 package com.timemanager.android.ui
 
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,7 +10,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.timemanager.android.data.AppRepository
@@ -66,8 +62,15 @@ fun PdfLibraryScreen(repo: AppRepository, onBack: () -> Unit) {
         topBar = { TopAppBar(title = { Text("PDF Library") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }) },
         floatingActionButton = { FloatingActionButton(onClick = { picker.launch(arrayOf("application/pdf")) }) { Icon(Icons.Default.Add, "Import PDF") } }
     ) { padding ->
-        if (openedPdfId != null) {
-            PdfReaderView(repo, openedPdfId!!, onClose = { openedPdfId = null })
+        val openId = openedPdfId
+        if (openId != null) {
+            PdfReaderScreen(
+                repo = repo,
+                pdfId = openId,
+                initialPage = 1,
+                onClose = { openedPdfId = null },
+                onPageChanged = { scope.launch { repo.touchPdf(openId) } }
+            )
         } else {
             Column(Modifier.padding(padding).padding(12.dp)) {
                 Text("Internal PDF reader — no external app needed. Files stored via SAF; permissions are persisted.", style = MaterialTheme.typography.bodySmall)
@@ -101,63 +104,4 @@ private fun PdfRow(doc: PdfDocumentEntity, onOpen: (Long) -> Unit, onDelete: () 
             IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, "Delete") }
         }
     }
-}
-
-@Composable
-private fun PdfReaderView(repo: AppRepository, pdfId: Long, onClose: () -> Unit) {
-    val ctx = LocalContext.current
-    var pageIndex by remember { mutableStateOf(0) }
-    var pageCount by remember { mutableStateOf(0) }
-    var bitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    var err by remember { mutableStateOf<String?>(null) }
-    var pfd by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
-    var renderer by remember { mutableStateOf<PdfRenderer?>(null) }
-
-    // Load doc entity
-    var doc by remember { mutableStateOf<PdfDocumentEntity?>(null) }
-    LaunchedEffect(pdfId) {
-        doc = repo.db.pdfDao().getById(pdfId)
-        doc?.let { d ->
-            try {
-                val uri = android.net.Uri.parse(d.uri)
-                pfd = ctx.contentResolver.openFileDescriptor(uri, "r")
-                renderer = pfd?.let { PdfRenderer(it) }
-                pageCount = renderer?.pageCount ?: 0
-                if (pageCount == 0) err = "Empty PDF"
-                else renderPage(renderer, pageIndex) { bitmap = it }
-            } catch (e: Exception) { err = "Failed to open: ${e.message}" }
-        }
-    }
-    DisposableEffect(Unit) { onDispose { try { renderer?.close() } catch (_: Exception) {}; try { pfd?.close() } catch (_: Exception) {} } }
-
-    Column(Modifier.fillMaxSize().padding(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onClose) { Text("← Back to library") }
-            Text("Page ${pageIndex + 1} / $pageCount")
-        }
-        err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        bitmap?.let { bmp ->
-            Image(bitmap = bmp.asImageBitmap(), contentDescription = "PDF page", modifier = Modifier.fillMaxWidth().weight(1f))
-        } ?: Box(Modifier.weight(1f).fillMaxWidth()) {}
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Button(onClick = {
-                if (pageIndex > 0) { pageIndex--; renderPage(renderer, pageIndex) { bitmap = it } }
-            }, enabled = pageIndex > 0) { Text("← Prev") }
-            Button(onClick = {
-                if (pageIndex + 1 < pageCount) { pageIndex++; renderPage(renderer, pageIndex) { bitmap = it } }
-            }, enabled = pageIndex + 1 < pageCount) { Text("Next →") }
-        }
-        Text("Rendered with android.graphics.pdf.PdfRenderer — pinch zoom can be added with additional gesture layer.", style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-private fun renderPage(renderer: PdfRenderer?, index: Int, onDone: (android.graphics.Bitmap) -> Unit) {
-    if (renderer == null) return
-    try {
-        renderer.openPage(index).use { page ->
-            val bmp = android.graphics.Bitmap.createBitmap(page.width * 2, page.height * 2, android.graphics.Bitmap.Config.ARGB_8888)
-            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-            onDone(bmp)
-        }
-    } catch (_: Exception) {}
 }
