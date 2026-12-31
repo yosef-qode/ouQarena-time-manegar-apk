@@ -14,7 +14,7 @@ class StudyPlanTest {
 
     private fun plan(vararg entries: String, extraTop: String = "") =
         """
-        {"format": "$StudyPlanFormat.ID",$extraTop "sessions": [${entries.joinToString(",")}]}
+        {"format": "${StudyPlanFormat.ID}",$extraTop "sessions": [${entries.joinToString(",")}]}
         """.trimIndent()
 
     private fun once(
