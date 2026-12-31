@@ -124,9 +124,7 @@ fun StudyScreen(
                 },
                 actions = {
                     IconButton(onClick = {
-                        planPicker.launch(
-                            arrayOf("application/json", "text/plain", "application/octet-stream")
-                        )
+                        planPicker.launch(arrayOf("*/*"))
                     }) { Icon(Icons.Default.FileOpen, t(arabic, "Import plan", "استيراد الخطة")) }
                 }
             )
@@ -177,9 +175,7 @@ fun StudyScreen(
                     EmptyDay(
                         arabic = arabic,
                         onImport = {
-                            planPicker.launch(
-                                arrayOf("application/json", "text/plain", "application/octet-stream")
-                            )
+                            planPicker.launch(arrayOf("*/*"))
                         }
                     )
                 }
