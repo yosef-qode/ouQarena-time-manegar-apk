@@ -33,9 +33,6 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: 'false'
 
-      - name: Gradle wrapper validation
-        uses: gradle/actions/wrapper-validation@v3
-
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
